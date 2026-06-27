@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IT 3012 Integration Hub</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #263248;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --tp: #2563eb;
+    --vx: #16a34a;
+    --nc: #9333ea;
+    --accent: #f59e0b;
+    --red: #ef4444;
+    --green: #22c55e;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* ── Layout ── */
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  header h1 { font-size: 1.4rem; font-weight: 700; }
+  header span.sub { color: var(--muted); font-size: .85rem; }
+  .clock { margin-left: auto; font-size: .85rem; color: var(--muted); }
+
+  main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+
+  /* ── Section headers ── */
+  .section-title {
+    font-size: .7rem; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--muted); margin: 24px 0 12px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── Cards ── */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .card.tp { border-top: 3px solid var(--tp); }
+  .card.vx { border-top: 3px solid var(--vx); }
+  .card.nc { border-top: 3px solid var(--nc); }
+
+  /* ── System status pills ── */
+  .sys-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .sys-icon { font-size: 1.4rem; }
+  .sys-name { font-weight: 700; font-size: 1rem; }
+  .sys-desc { font-size: .75rem; color: var(--muted); }
+  .status-dot {
+    width: 9px; height: 9px; border-radius: 50%; margin-left: auto;
+    background: var(--muted); flex-shrink: 0;
+  }
+  .status-dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.offline { background: var(--red); }
+
+  .stat-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat { text-align: center; flex: 1; min-width: 60px; }
+  .stat .val { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+  .stat .lbl { font-size: .65rem; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+
+  /* ── System URL ── */
+  .sys-url { font-size: .7rem; color: var(--muted); margin-top: 12px; font-family: monospace; }
+  .sys-url a { color: var(--accent); text-decoration: none; }
+
+  /* ── Integration flow ── */
+  .flow {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-top: 0;
+  }
+  .flow-steps { display: flex; align-items: stretch; gap: 0; overflow-x: auto; }
+  .flow-step {
+    flex: 1; min-width: 160px; background: var(--surface2);
+    border-radius: 8px; padding: 14px 12px; position: relative;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .flow-step .step-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); color: #000; font-size: .7rem;
+    font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .flow-step .step-sys { font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .flow-step .step-action { font-size: .78rem; color: var(--muted); line-height: 1.4; }
+  .flow-arrow {
+    display: flex; align-items: center; padding: 0 6px;
+    color: var(--accent); font-size: 1.2rem; flex-shrink: 0;
+  }
+
+  /* ── Lookup ── */
+  .lookup-bar { display: flex; gap: 10px; }
+  .lookup-bar input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; color: var(--text);
+    font-size: .9rem; outline: none;
+  }
+  .lookup-bar input:focus { border-color: var(--tp); }
+  .lookup-bar button {
+    background: var(--tp); color: #fff; border: none; border-radius: 8px;
+    padding: 10px 18px; cursor: pointer; font-size: .85rem; font-weight: 600;
+  }
+  .lookup-bar button:hover { opacity: .85; }
+  .lookup-result { margin-top: 14px; }
+  .result-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 10px; }
+  .result-panel {
+    background: var(--surface2); border-radius: 8px; padding: 14px;
+    font-size: .78rem; border: 1px solid var(--border);
+  }
+  .result-panel h4 { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+  .result-panel .kv { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--border); }
+  .result-panel .kv:last-child { border-bottom: none; }
+  .result-panel .kv .k { color: var(--muted); }
+  .result-panel .kv .v { font-weight: 600; text-align: right; max-width: 60%; word-break: break-all; }
+  .voted-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: .65rem; font-weight: 700;
+  }
+  .voted-badge.yes { background: #14532d; color: #4ade80; }
+  .voted-badge.no  { background: #7f1d1d; color: #fca5a5; }
+
+  /* ── Elections table ── */
+  .elections-panel { margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+  th { text-align: left; padding: 8px 12px; color: var(--muted); font-size: .65rem; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: .65rem; font-weight: 700; text-transform: uppercase;
+  }
+  .badge.active   { background: #14532d; color: #4ade80; }
+  .badge.upcoming { background: #1e3a5f; color: #93c5fd; }
+  .badge.closed   { background: #374151; color: #9ca3af; }
+  .badge.completed { background: #374151; color: #9ca3af; }
+  .badge.archived { background: #292524; color: #a8a29e; }
+  .turnout-bar { display: flex; align-items: center; gap: 8px; }
+  .bar-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; }
+  .bar-fill { height: 6px; border-radius: 3px; background: var(--vx); }
+  .view-btn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: .72rem;
+  }
+  .view-btn:hover { border-color: var(--vx); color: var(--vx); }
+
+  /* ── Import tool ── */
+  .import-row { display: flex; gap: 10px; align-items: flex-end; }
+  .import-row input, .import-row select {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px; color: var(--text);
+    font-size: .85rem; flex: 1; outline: none;
+  }
+  .import-row button {
+    background: var(--vx); color: #fff; border: none; border-radius: 8px;
+    padding: 9px 18px; cursor: pointer; font-size: .85rem; font-weight: 600; white-space: nowrap;
+  }
+  .import-row button:hover { opacity: .85; }
+
+  /* ── Result modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px; max-width: 600px;
+    width: 95vw; max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 { font-size: 1rem; margin-bottom: 16px; }
+  .modal-close { float: right; background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
+  .position-block { margin-bottom: 16px; }
+  .position-block h3 { font-size: .8rem; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; letter-spacing: .06em; }
+  .candidate-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .cand-name { flex: 1; font-size: .85rem; font-weight: 600; }
+  .cand-votes { font-size: .8rem; color: var(--muted); min-width: 50px; text-align: right; }
+  .cand-bar { flex: 2; height: 8px; background: var(--border); border-radius: 4px; }
+  .cand-bar-fill { height: 8px; background: var(--vx); border-radius: 4px; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 20px; font-size: .85rem;
+    box-shadow: 0 8px 30px rgba(0,0,0,.4);
+    opacity: 0; transform: translateY(10px); transition: all .3s;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error   { border-left: 3px solid var(--red); }
+
+  /* ── Loading ── */
+  .loading { color: var(--muted); font-size: .82rem; padding: 12px 0; }
+  .error-msg { color: #fca5a5; font-size: .8rem; padding: 8px 0; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; }
+
+  /* ── API test ── */
+  .api-endpoints { display: flex; flex-direction: column; gap: 8px; }
+  .endpoint-row { display: flex; align-items: center; gap: 10px; font-size: .78rem; }
+  .method { padding: 2px 7px; border-radius: 4px; font-size: .65rem; font-weight: 700; flex-shrink: 0; }
+  .method.get  { background: #1e3a5f; color: #93c5fd; }
+  .method.post { background: #422006; color: #fb923c; }
+  .endpoint-path { font-family: monospace; color: var(--muted); flex: 1; }
+  .test-btn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: .7rem; flex-shrink: 0;
+  }
+  .test-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .ip-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .ip-input { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; color: var(--text); font-size: .78rem; width: 180px; font-family: monospace; }
+  .ip-label { font-size: .72rem; color: var(--muted); width: 80px; }
+  .save-ip-btn {
+    background: var(--accent); color: #000; border: none; border-radius: 6px;
+    padding: 6px 14px; font-size: .78rem; font-weight: 700; cursor: pointer;
+  }
+
+  .refresh-btn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: 6px 14px; font-size: .8rem; cursor: pointer; margin-left: auto;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.8rem">🔗</span>
+  <div>
+    <h1>IT 3012 Integration Hub</h1>
+    <span class="sub">Group 6 — TestPoint · Voxify · NewChange</span>
+  </div>
+  <div class="clock" id="clock"></div>
+</header>
+
+<main>
+
+  <!-- ── IP CONFIG ─────────────────────────────────────── -->
+  <div class="section-title">Network Configuration</div>
+  <div class="card" style="margin-bottom:0">
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:10px">Update IPs to match your demo day network (e.g. 192.168.1.x)</div>
+    <div class="ip-row">
+      <span class="ip-label" style="color:var(--tp)">📝 TestPoint</span>
+      <input class="ip-input" id="ip-tp" value="127.0.0.1:5000" placeholder="127.0.0.1:5000"/>
+      <span class="ip-label" style="color:var(--vx)">🗳️ Voxify</span>
+      <input class="ip-input" id="ip-vx" value="127.0.0.1:5001" placeholder="127.0.0.1:5001"/>
+      <span class="ip-label" style="color:var(--nc)">📚 NewChange</span>
+      <input class="ip-input" id="ip-nc" value="127.0.0.1:5002" placeholder="127.0.0.1:5002"/>
+      <button class="save-ip-btn" onclick="saveIPs()">Apply & Refresh</button>
+    </div>
+  </div>
+
+  <!-- ── SYSTEM STATUS ──────────────────────────────────── -->
+  <div class="section-title">System Status</div>
+  <div class="grid-3">
+
+    <div class="card tp">
+      <div class="sys-header">
+        <span class="sys-icon">📝</span>
+        <div>
+          <div class="sys-name">TestPoint</div>
+          <div class="sys-desc">Online Examination System</div>
+        </div>
+        <div class="status-dot" id="dot-tp"></div>
+      </div>
+      <div class="stat-row" id="stats-tp">
+        <div class="loading"><span class="spinner"></span> Loading…</div>
+      </div>
+      <div class="sys-url">API: <a id="link-tp" href="#">http://127.0.0.1:5000/api</a></div>
+    </div>
+
+    <div class="card vx">
+      <div class="sys-header">
+        <span class="sys-icon">🗳️</span>
+        <div>
+          <div class="sys-name">Voxify</div>
+          <div class="sys-desc">Campus E-Voting System</div>
+        </div>
+        <div class="status-dot" id="dot-vx"></div>
+      </div>
+      <div class="stat-row" id="stats-vx">
+        <div class="loading"><span class="spinner"></span> Loading…</div>
+      </div>
+      <div class="sys-url">API: <a id="link-vx" href="#">http://127.0.0.1:5001/api</a></div>
+    </div>
+
+    <div class="card nc">
+      <div class="sys-header">
+        <span class="sys-icon">📚</span>
+        <div>
+          <div class="sys-name">NewChange</div>
+          <div class="sys-desc">Enrollment & Attendance System</div>
+        </div>
+        <div class="status-dot" id="dot-nc"></div>
+      </div>
+      <div class="stat-row" id="stats-nc">
+        <div class="loading"><span class="spinner"></span> Loading…</div>
+      </div>
+      <div class="sys-url">API: <a id="link-nc" href="#">http://127.0.0.1:5002/api</a></div>
+    </div>
+
+  </div>
+
+  <!-- ── LIVE DEMO FLOW ─────────────────────────────────── -->
+  <div class="section-title">End-to-End Demo Scenario</div>
+  <div class="flow">
+    <div style="font-size:.78rem;color:var(--muted);margin-bottom:14px">
+      This is the integration scenario to walk through live on presentation day. Each arrow = an actual API call between systems.
+    </div>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <div class="step-sys" style="color:var(--tp)">TestPoint</div>
+        <div class="step-action">Admin registers student S26-XXXX. Student is Active in TestPoint DB.</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <div class="step-sys" style="color:var(--nc)">NewChange</div>
+        <div class="step-action">Admin enrolls student. NewChange calls <code>GET /api/students/S26-XXXX</code> on TestPoint to verify first.</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <div class="step-sys" style="color:var(--vx)">Voxify</div>
+        <div class="step-action">Election Admin imports voters from TestPoint via <code>POST /api/voters/import-from-testpoint</code>. Student S26-XXXX is now a voter.</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <div class="step-sys" style="color:var(--vx)">Voxify</div>
+        <div class="step-action">Student logs in to Voxify and casts vote. <code>has_voted = true</code> in Voxify DB.</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="step-num">5</div>
+        <div class="step-sys" style="color:var(--tp)">TestPoint</div>
+        <div class="step-action">Student dashboard calls <code>GET /api/voters/status/S26-XXXX</code> on Voxify. Shows "✅ You have voted" badge.</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="step-num">6</div>
+        <div class="step-sys" style="color:var(--nc)">NewChange</div>
+        <div class="step-action">Admin report calls both Voxify + TestPoint APIs for attendance + exam + voting participation combined report.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STUDENT CROSS-LOOKUP ─────────────────────────────── -->
+  <div class="section-title">Cross-System Student Lookup</div>
+  <div class="card">
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:12px">
+      Enter a student ID to see their data pulled simultaneously from all 3 systems (demonstrates real integration).
+    </div>
+    <div class="lookup-bar">
+      <input id="lookup-input" placeholder="Enter student ID (e.g. S26-0001)" onkeydown="if(event.key==='Enter')lookupStudent()"/>
+      <button onclick="lookupStudent()">🔍 Lookup</button>
+    </div>
+    <div id="lookup-result" class="lookup-result"></div>
+  </div>
+
+  <!-- ── ELECTIONS ─────────────────────────────────────────── -->
+  <div class="section-title" style="margin-top:24px">
+    Elections (Voxify)
+    <button class="refresh-btn" onclick="loadElections()">↻ Refresh</button>
+  </div>
+  <div class="card elections-panel">
+    <div id="elections-table"><div class="loading"><span class="spinner"></span> Fetching from Voxify…</div></div>
+  </div>
+
+  <!-- ── VOTER IMPORT TOOL ─────────────────────────────────── -->
+  <div class="section-title">Voter Import Tool (TestPoint → Voxify)</div>
+  <div class="card">
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:12px">
+      Triggers Voxify to fetch all active students from TestPoint and register them as voters. This is the actual live integration trigger.
+    </div>
+    <div class="import-row">
+      <input id="import-college" type="number" placeholder="College ID (e.g. 1)" min="1" style="max-width:160px"/>
+      <input id="import-password" placeholder="Default voter password" value="Voter@2026"/>
+      <button onclick="triggerImport()">⚡ Import Students as Voters</button>
+    </div>
+    <div id="import-result" style="margin-top:10px;font-size:.82rem;"></div>
+  </div>
+
+  <!-- ── API ENDPOINTS ─────────────────────────────────────── -->
+  <div class="section-title">Exposed API Endpoints</div>
+  <div class="grid-3">
+
+    <div class="card tp">
+      <div style="font-size:.8rem;font-weight:700;margin-bottom:12px;color:var(--tp)">📝 TestPoint (port 5000)</div>
+      <div class="api-endpoints">
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/ping</span><button class="test-btn" onclick="testEndpoint('tp','/api/ping')">Test</button></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/stats</span><button class="test-btn" onclick="testEndpoint('tp','/api/stats')">Test</button></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/students</span><button class="test-btn" onclick="testEndpoint('tp','/api/students')">Test</button></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/students/&lt;id&gt;</span></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/students/&lt;id&gt;/exam-results</span></div>
+        <div class="endpoint-row"><span class="method post">POST</span><span class="endpoint-path">/api/students/&lt;id&gt;/voting-status</span></div>
+      </div>
+    </div>
+
+    <div class="card vx">
+      <div style="font-size:.8rem;font-weight:700;margin-bottom:12px;color:var(--vx)">🗳️ Voxify (port 5001)</div>
+      <div class="api-endpoints">
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/ping</span><button class="test-btn" onclick="testEndpoint('vx','/api/ping')">Test</button></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/stats</span><button class="test-btn" onclick="testEndpoint('vx','/api/stats')">Test</button></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/elections</span><button class="test-btn" onclick="testEndpoint('vx','/api/elections')">Test</button></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/elections/&lt;id&gt;/results</span></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/voters/status/&lt;id&gt;</span></div>
+        <div class="endpoint-row"><span class="method post">POST</span><span class="endpoint-path">/api/voters/import-from-testpoint</span></div>
+      </div>
+    </div>
+
+    <div class="card nc">
+      <div style="font-size:.8rem;font-weight:700;margin-bottom:12px;color:var(--nc)">📚 NewChange (port 5002)</div>
+      <div class="api-endpoints">
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/ping</span><button class="test-btn" onclick="testEndpoint('nc','/api/ping')">Test</button></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/stats</span><button class="test-btn" onclick="testEndpoint('nc','/api/stats')">Test</button></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/students/active</span><button class="test-btn" onclick="testEndpoint('nc','/api/students/active')">Test</button></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/students/&lt;id&gt;/enrollment</span></div>
+        <div class="endpoint-row"><span class="method get">GET</span><span class="endpoint-path">/api/students/&lt;id&gt;/attendance</span></div>
+        <div class="endpoint-row"><span class="method post">POST</span><span class="endpoint-path">/api/students/enroll-verified</span></div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<!-- ── RESULTS MODAL ─── -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 id="modal-title">Election Results</h2>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ── TOAST ─── -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let IPS = {
+  tp: localStorage.getItem('ip-tp') || '127.0.0.1:5000',
+  vx: localStorage.getItem('ip-vx') || '127.0.0.1:5001',
+  nc: localStorage.getItem('ip-nc') || '127.0.0.1:5002'
+};
+
+function sysUrl(key) { return `http://${IPS[key]}`; }
+
+function saveIPs() {
+  IPS.tp = document.getElementById('ip-tp').value.trim();
+  IPS.vx = document.getElementById('ip-vx').value.trim();
+  IPS.nc = document.getElementById('ip-nc').value.trim();
+  localStorage.setItem('ip-tp', IPS.tp);
+  localStorage.setItem('ip-vx', IPS.vx);
+  localStorage.setItem('ip-nc', IPS.nc);
+  updateLinks();
+  loadAll();
+  toast('IPs updated!', 'success');
+}
+
+function updateLinks() {
+  document.getElementById('ip-tp').value = IPS.tp;
+  document.getElementById('ip-vx').value = IPS.vx;
+  document.getElementById('ip-nc').value = IPS.nc;
+  const l = (id, ip, path) => { const a = document.getElementById(id); a.href = `http://${ip}${path}`; a.textContent = `http://${ip}${path}`; };
+  l('link-tp', IPS.tp, '/api'); l('link-vx', IPS.vx, '/api'); l('link-nc', IPS.nc, '/api');
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ── Clock ──────────────────────────────────────────────────────────────────
+function tick() {
+  document.getElementById('clock').textContent = new Date().toLocaleString('en-PH', { hour12: true });
+}
+tick(); setInterval(tick, 1000);
+
+// ── Fetch helper (CORS-aware: hits hub proxy) ─────────────────────────────
+async function hubGet(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+// ── Direct fetch for test buttons ─────────────────────────────────────────
+async function directGet(url) {
+  const r = await fetch(url);
+  return r.json();
+}
+
+// ── Load all ──────────────────────────────────────────────────────────────
+async function loadAll() {
+  loadHealth();
+  loadElections();
+}
+
+// ── Health + Stats ────────────────────────────────────────────────────────
+async function loadHealth() {
+  try {
+    const health = await hubGet('/api/health');
+    const stats  = await hubGet('/api/stats');
+
+    ['tp','vx','nc'].forEach(key => {
+      const sysMap = { tp: 'testpoint', vx: 'voxify', nc: 'newchange' };
+      const sk = sysMap[key];
+      const dot = document.getElementById(`dot-${key}`);
+      const isOnline = health[sk]?.status === 'online';
+      dot.className = `status-dot ${isOnline ? 'online' : 'offline'}`;
+
+      const s = stats[sk];
+      const el = document.getElementById(`stats-${key}`);
+      if (!s || s.error) {
+        el.innerHTML = `<div class="error-msg">⚠ ${isOnline ? s?.error || 'Error' : 'Offline'}</div>`;
+        return;
+      }
+
+      if (key === 'tp') {
+        el.innerHTML = statHTML([
+          [s.total_students, 'Students'],
+          [s.total_exams, 'Exams'],
+          [s.active_classes, 'Classes'],
+          [s.live_exam_sessions, 'Live Now']
+        ]);
+      } else if (key === 'vx') {
+        el.innerHTML = statHTML([
+          [s.registered_voters, 'Voters'],
+          [s.total_votes_cast, 'Votes'],
+          [s.active_elections, 'Active'],
+          [s.total_elections, 'Total Elections']
+        ]);
+      } else {
+        el.innerHTML = statHTML([
+          [s.active_students, 'Students'],
+          [s.active_teachers, 'Teachers'],
+          [s.total_subjects, 'Subjects'],
+          [s.total_enrollments, 'Enrolled']
+        ]);
+      }
+    });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function statHTML(pairs) {
+  return pairs.map(([v, l]) =>
+    `<div class="stat"><div class="val">${v ?? '—'}</div><div class="lbl">${l}</div></div>`
+  ).join('');
+}
+
+// ── Elections ─────────────────────────────────────────────────────────────
+async function loadElections() {
+  const el = document.getElementById('elections-table');
+  el.innerHTML = '<div class="loading"><span class="spinner"></span> Fetching from Voxify…</div>';
+  try {
+    const data = await hubGet('/api/elections');
+    const elections = data.elections || [];
+    if (!elections.length) { el.innerHTML = '<div class="loading">No elections found in Voxify.</div>'; return; }
+    el.innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Election</th><th>College</th><th>Status</th>
+          <th>Start</th><th>End</th><th>Turnout</th><th></th>
+        </tr></thead>
+        <tbody>
+          ${elections.map(e => `
+            <tr>
+              <td><strong>${e.election_title || e.title || '—'}</strong></td>
+              <td>${e.college_name || `College ${e.college_id}`}</td>
+              <td><span class="badge ${e.status}">${e.status}</span></td>
+              <td>${e.start_date || '—'}</td>
+              <td>${e.end_date || '—'}</td>
+              <td>
+                <div class="turnout-bar">
+                  <div class="bar-track"><div class="bar-fill" style="width:${e.turnout_pct||0}%"></div></div>
+                  <span style="font-size:.72rem;color:var(--muted);min-width:36px">${e.turnout_pct||0}%</span>
+                </div>
+                <div style="font-size:.65rem;color:var(--muted)">${e.votes_cast||0}/${e.total_voters||0} votes</div>
+              </td>
+              <td><button class="view-btn" onclick="viewResults(${e.election_id},'${(e.election_title||'').replace(/'/g,"\\'")}')">Results</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+  } catch (e) {
+    el.innerHTML = `<div class="error-msg">⚠ Could not reach Voxify: ${e.message}</div>`;
+  }
+}
+
+// ── Student Lookup ────────────────────────────────────────────────────────
+async function lookupStudent() {
+  const sid = document.getElementById('lookup-input').value.trim();
+  if (!sid) { toast('Enter a student ID first', 'error'); return; }
+  const el = document.getElementById('lookup-result');
+  el.innerHTML = '<div class="loading"><span class="spinner"></span> Querying all 3 systems…</div>';
+  try {
+    const data = await hubGet(`/api/students/${encodeURIComponent(sid)}`);
+    const tp = data.testpoint;
+    const vx = data.voxify_voting_status;
+    const nc = data.newchange_enrollment;
+    el.innerHTML = `
+      <div style="font-size:.8rem;color:var(--muted);margin-bottom:8px">Results for <strong>${sid}</strong> — pulled from 3 systems simultaneously</div>
+      <div class="result-grid">
+        <div class="result-panel">
+          <h4>📝 TestPoint</h4>
+          ${tp && !tp.error ? kvRows([
+            ['Student ID', tp.student_id],
+            ['Name', `${tp.firstname||''} ${tp.lastname||''}`],
+            ['Email', tp.email],
+            ['Block', tp.block_name || tp.block_id || '—'],
+            ['Program', tp.program_name || '—'],
+            ['Active', tp.is_active ? '✅ Yes' : '❌ No']
+          ]) : `<div class="error-msg">${tp?.error || 'Not found'}</div>`}
+        </div>
+        <div class="result-panel">
+          <h4>🗳️ Voxify</h4>
+          ${vx && !vx.error ? kvRows([
+            ['Registered Voter', vx.is_registered_voter ? '✅ Yes' : '❌ No'],
+            ['Has Voted', `<span class="voted-badge ${vx.has_voted?'yes':'no'}">${vx.has_voted ? '✅ Voted' : '⏳ Not yet'}</span>`],
+            ['Election', vx.election_title || '—'],
+            ['Election ID', vx.election_id || '—']
+          ]) : `<div class="error-msg">${vx?.error || 'Not registered as voter'}</div>`}
+        </div>
+        <div class="result-panel">
+          <h4>📚 NewChange</h4>
+          ${nc && !nc.error ? kvRows([
+            ['Course', nc.course || '—'],
+            ['Year Level', nc.year_level || '—'],
+            ['Section', nc.section || '—'],
+            ['Subjects', (nc.enrolled_subjects||[]).length || '0']
+          ]) + (nc.enrolled_subjects||[]).slice(0,3).map(s => `
+            <div style="font-size:.72rem;padding:3px 0;color:var(--muted)">• ${s.subject_code} — ${s.subject_name}</div>
+          `).join('') : `<div class="error-msg">${nc?.error || 'Not enrolled in NewChange'}</div>`}
+        </div>
+      </div>`;
+    toast(`Lookup complete for ${sid}`, 'success');
+  } catch(e) {
+    el.innerHTML = `<div class="error-msg">⚠ Lookup failed: ${e.message}</div>`;
+  }
+}
+
+function kvRows(pairs) {
+  return pairs.map(([k,v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v ?? '—'}</span></div>`).join('');
+}
+
+// ── View Results Modal ────────────────────────────────────────────────────
+async function viewResults(eid, title) {
+  document.getElementById('modal-title').textContent = `Results: ${title}`;
+  document.getElementById('modal-body').innerHTML = '<div class="loading"><span class="spinner"></span> Loading from Voxify…</div>';
+  document.getElementById('modal').classList.add('open');
+  try {
+    const data = await hubGet(`/api/elections/${eid}/results`);
+    const results = data.results || [];
+    if (!results.length) { document.getElementById('modal-body').innerHTML = '<div class="loading">No votes recorded yet.</div>'; return; }
+    document.getElementById('modal-body').innerHTML = results.map(pos => {
+      const maxVotes = Math.max(...pos.candidates.map(c => c.votes), 1);
+      return `<div class="position-block">
+        <h3>${pos.position}</h3>
+        ${pos.candidates.map(c => `
+          <div class="candidate-row">
+            <div class="cand-name">${c.name} <span style="color:var(--muted);font-size:.72rem">${c.partylist||''}</span></div>
+            <div class="cand-bar"><div class="cand-bar-fill" style="width:${Math.round(c.votes/maxVotes*100)}%"></div></div>
+            <div class="cand-votes">${c.votes} vote${c.votes!==1?'s':''}</div>
+          </div>
+        `).join('')}
+      </div>`;
+    }).join('');
+  } catch(e) {
+    document.getElementById('modal-body').innerHTML = `<div class="error-msg">⚠ ${e.message}</div>`;
+  }
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+// ── Voter Import ──────────────────────────────────────────────────────────
+async function triggerImport() {
+  const college_id = parseInt(document.getElementById('import-college').value);
+  const pw = document.getElementById('import-password').value;
+  if (!college_id) { toast('Enter a college ID', 'error'); return; }
+  const el = document.getElementById('import-result');
+  el.innerHTML = '<span class="spinner"></span> Importing…';
+  try {
+    const r = await fetch('/api/import-voters', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ college_id, default_password: pw })
+    });
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    el.innerHTML = `<span style="color:var(--green)">✅ ${data.message}</span>`;
+    toast('Import done!', 'success');
+    setTimeout(loadHealth, 800);
+  } catch(e) {
+    el.innerHTML = `<span style="color:var(--red)">⚠ ${e.message}</span>`;
+  }
+}
+
+// ── Test Endpoint buttons ─────────────────────────────────────────────────
+async function testEndpoint(key, path) {
+  const url = `${sysUrl(key)}${path}`;
+  try {
+    const r = await fetch(url);
+    const data = await r.json();
+    document.getElementById('modal-title').textContent = `Response: ${url}`;
+    document.getElementById('modal-body').innerHTML = `<pre style="font-size:.72rem;font-family:monospace;color:var(--muted);white-space:pre-wrap">${JSON.stringify(data, null, 2)}</pre>`;
+    document.getElementById('modal').classList.add('open');
+    toast(`${key.toUpperCase()} ${path} — ${r.status}`, r.ok ? 'success' : 'error');
+  } catch(e) {
+    toast(`Cannot reach ${key.toUpperCase()}: ${e.message}`, 'error');
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+updateLinks();
+loadAll();
+setInterval(loadHealth, 15000); // auto-refresh health every 15s
+</script>
+</body>
+</html>
